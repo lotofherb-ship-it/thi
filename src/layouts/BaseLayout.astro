@@ -11,8 +11,16 @@ export interface Props {
   image?: string;
   canonical?: string;
   noindex?: boolean;
+  /**
+   * Full robots content. When set, overrides the default
+   * `noindex,nofollow` that `noindex` alone would emit.
+   * Example: `noindex, follow` for /links/.
+   */
+  robots?: string;
   /** Open Graph type — use `article` on posts. */
   ogType?: 'website' | 'article';
+  /** Skip SiteNav + SiteFooter (link-in-bio and similar lean pages). */
+  minimalChrome?: boolean;
 }
 
 const {
@@ -21,8 +29,12 @@ const {
   image = '/og-default.jpg',
   canonical,
   noindex = false,
+  robots,
   ogType = 'website',
+  minimalChrome = false,
 } = Astro.props;
+
+const robotsContent = robots || (noindex ? 'noindex,nofollow' : null);
 
 // Canonicals always use production host (even when previewing on pages.dev).
 const canonicalUrl = canonical ?? new URL(Astro.url.pathname, SITE_URL).href;
@@ -36,7 +48,7 @@ const siteGraph = sitewideGraph();
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content={description} />
-  {noindex && <meta name="robots" content="noindex,nofollow" />}
+  {robotsContent && <meta name="robots" content={robotsContent} />}
 
   <!-- Canonical (production host) -->
   <link rel="canonical" href={canonicalUrl} />
@@ -71,16 +83,18 @@ const siteGraph = sitewideGraph();
   <link rel="preload" href="/fonts/bricolage-grotesque-normal-700-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/lato-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin />
 </head>
-<body>
-  <header class="thi-chrome">
-    <SiteNav />
-    {/* Wirecutter browse balk: sticky under SiteNav on article/money pages */}
-    <slot name="browse" />
-  </header>
+<body class:list={[{ 'thi-minimal-chrome': minimalChrome }]}>
+  {!minimalChrome && (
+    <header class="thi-chrome">
+      <SiteNav />
+      {/* Wirecutter browse balk: sticky under SiteNav on article/money pages */}
+      <slot name="browse" />
+    </header>
+  )}
   <main>
     <slot />
   </main>
-  <SiteFooter />
+  {!minimalChrome && <SiteFooter />}
   <CookieConsent />
 
   <!-- Reading progress script (global) -->

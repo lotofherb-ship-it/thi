@@ -5,6 +5,16 @@ export const structure = (S: StructureBuilder) =>
     .title('The Health Issue')
     .items([
       S.listItem()
+        .title('Link in bio')
+        .id('linkInBio')
+        .child(
+          S.document()
+            .schemaType('linkInBio')
+            .documentId('linkInBio')
+            .title('Link in bio (/links/)'),
+        ),
+      S.divider(),
+      S.listItem()
         .title('📄 Artikelen')
         .child(
           S.list()
