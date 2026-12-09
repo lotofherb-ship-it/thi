@@ -17,7 +17,10 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [
     // Pin @astrojs/sitemap to 3.2.x in package.json — 3.7.x crashes on Astro 4
-    sitemap(),
+    sitemap({
+      // Link-in-bio is noindex; keep it out of the sitemap.
+      filter: page => !page.includes('/links'),
+    }),
   ],
   output: 'static',
   vite: {

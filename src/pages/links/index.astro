@@ -1,0 +1,511 @@
+---
+/**
+ * Link-in-bio: thehealthissue.nl/links/
+ * CMS singleton `linkInBio` — Social edits newest cards without a developer.
+ * noindex,follow · not in main nav · minimal chrome · GA4 links_click on cards.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { client, linkInBioQuery, urlFor } from '../../lib/sanity';
+import { getAllPosts } from '../../lib/content';
+import { postHref } from '../../lib/urls';
+import type { Post } from '../../types';
+
+type SanityImage = Parameters<typeof urlFor>[0];
+
+type LinkedPost = Pick<Post, 'title' | 'slug' | 'category' | 'heroImage' | 'coverImageUrl' | 'excerpt'> & {
+  honestReview?: { imageUrl?: string };
+  comparisonProducts?: Array<{ imageUrl?: string }>;
+};
+
+type RawCard = {
+  shortTitle?: string;
+  href?: string;
+  image?: SanityImage;
+  post?: LinkedPost | null;
+};
+
+type ResolvedCard = {
+  title: string;
+  href: string;
+  imageUrl: string | null;
+};
+
+const DEFAULT_TAGLINE = 'Alles uit onze posts, op één plek.';
+const DEFAULT_AFFILIATE =
+  'Sommige links zijn affiliate links: wij krijgen een kleine vergoeding, jij betaalt niets extra.';
+const DEFAULT_CATEGORIES = [
+  { label: 'Training', href: '/training/' },
+  { label: 'Voeding', href: '/voeding/' },
+  { label: 'Supplementen', href: '/supplementen/' },
+  { label: 'Herstel', href: '/gezondheid/' },
+];
+const DEFAULT_SOCIAL = {
+  instagram: 'https://www.instagram.com/thehealthissue/',
+  facebook: 'https://www.facebook.com/thehealthissueblog/',
+  pinterest: 'https://www.pinterest.com/thehealthissue/',
+};
+const DEFAULT_POPULAR_PATHS = [
+  '/supplementen/beste-magnesium-bisglycinaat/',
+  '/supplementen/beste-ashwagandha-kopen/',
+  '/gezondheid/beste-elektrolyten-poeder/',
+  '/supplementen/plnkt-review/',
+];
+
+function noEmDash(s: string): string {
+  return s.replace(/\u2014/g, ',').replace(/\s+/g, ' ').trim();
+}
+
+function shortCardTitle(raw: string): string {
+  const head = (raw.split(':')[0] || raw)
+    .replace(/\u2014/g, ',')
+    .replace(/\s*\(20\d{2}\)\s*/g, ' ')
+    .replace(/\s*20\d{2}\s*/g, ' ')
+    .replace(/\s+van\s*$/i, '')
+    .replace(/\s+,/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const cleaned = head || noEmDash(raw);
+  if (cleaned.length <= 72) return cleaned;
+  return `${cleaned.slice(0, 69).trim()}…`;
+}
+
+function coverFromPost(post: LinkedPost, size = 480): string | null {
+  if (post.heroImage) {
+    try {
+      return urlFor(post.heroImage).width(size).height(size).fit('crop').auto('format').url();
+    } catch {
+      /* fall through */
+    }
+  }
+  if (post.coverImageUrl) return post.coverImageUrl;
+  if (post.honestReview?.imageUrl) return post.honestReview.imageUrl;
+  return post.comparisonProducts?.find(p => p.imageUrl)?.imageUrl || null;
+}
+
+function normalizeHref(href: string): string {
+  const trimmed = href.trim();
+  if (!trimmed) return '/';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const u = new URL(trimmed);
+      if (u.hostname === 'thehealthissue.nl' || u.hostname === 'www.thehealthissue.nl') {
+        return u.pathname.endsWith('/') ? u.pathname : `${u.pathname}/`;
+      }
+      return trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return path.endsWith('/') ? path : `${path}/`;
+}
+
+function resolveCard(card: RawCard): ResolvedCard | null {
+  if (card.post?.slug?.current) {
+    const title = shortCardTitle(card.shortTitle || card.post.title || 'Artikel');
+    const href = postHref(card.post);
+    let imageUrl: string | null = null;
+    if (card.image) {
+      try {
+        imageUrl = urlFor(card.image).width(480).height(480).fit('crop').auto('format').url();
+      } catch {
+        imageUrl = coverFromPost(card.post);
+      }
+    } else {
+      imageUrl = coverFromPost(card.post);
+    }
+    return { title, href, imageUrl };
+  }
+  if (card.href) {
+    const title = shortCardTitle(card.shortTitle || card.href);
+    let imageUrl: string | null = null;
+    if (card.image) {
+      try {
+        imageUrl = urlFor(card.image).width(480).height(480).fit('crop').auto('format').url();
+      } catch {
+        imageUrl = null;
+      }
+    }
+    return { title, href: normalizeHref(card.href), imageUrl };
+  }
+  return null;
+}
+
+function cardsFromPosts(posts: Post[], limit: number): ResolvedCard[] {
+  return posts.slice(0, limit).map(p => ({
+    title: shortCardTitle(p.title || 'Artikel'),
+    href: postHref(p),
+    imageUrl: coverFromPost(p),
+  }));
+}
+
+const cms = await client.fetch<{
+  tagline?: string;
+  affiliateNote?: string;
+  categories?: Array<{ label?: string; href?: string }>;
+  socialLinks?: { instagram?: string; facebook?: string; pinterest?: string };
+  newestCards?: RawCard[];
+  popularCards?: RawCard[];
+} | null>(linkInBioQuery);
+
+const allPosts = await getAllPosts();
+
+const newestFromCms = (cms?.newestCards || [])
+  .map(resolveCard)
+  .filter((c): c is ResolvedCard => Boolean(c));
+
+const popularFromCms = (cms?.popularCards || [])
+  .map(resolveCard)
+  .filter((c): c is ResolvedCard => Boolean(c));
+
+const newestCards =
+  newestFromCms.length > 0
+    ? newestFromCms.slice(0, 8)
+    : cardsFromPosts(allPosts, 8);
+
+const popularCards =
+  popularFromCms.length > 0
+    ? popularFromCms.slice(0, 4)
+    : DEFAULT_POPULAR_PATHS.map(path => {
+        const match = allPosts.find(p => postHref(p) === path);
+        if (match) {
+          return {
+            title: shortCardTitle(match.title || path),
+            href: path,
+            imageUrl: coverFromPost(match),
+          } satisfies ResolvedCard;
+        }
+        return {
+          title: shortCardTitle(path.split('/').filter(Boolean).pop() || 'Artikel'),
+          href: path,
+          imageUrl: null,
+        } satisfies ResolvedCard;
+      }).slice(0, 4);
+
+const categories =
+  (cms?.categories || [])
+    .filter(c => c?.label && c?.href)
+    .map(c => ({ label: noEmDash(c.label!), href: normalizeHref(c.href!) }))
+    .slice(0, 6) || [];
+
+const categoryButtons = categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+
+const tagline = noEmDash(cms?.tagline || DEFAULT_TAGLINE);
+const affiliateNote = noEmDash(cms?.affiliateNote || DEFAULT_AFFILIATE);
+const social = {
+  instagram: cms?.socialLinks?.instagram || DEFAULT_SOCIAL.instagram,
+  facebook: cms?.socialLinks?.facebook || DEFAULT_SOCIAL.facebook,
+  pinterest: cms?.socialLinks?.pinterest || DEFAULT_SOCIAL.pinterest,
+};
+---
+
+<BaseLayout
+  title="Links - The Health Issue"
+  description={tagline}
+  canonical="https://thehealthissue.nl/links/"
+  noindex={true}
+  robots="noindex, follow"
+  minimalChrome={true}
+>
+  <div class="links-page">
+    <header class="links-hero">
+      <a href="/" class="links-logo" aria-label="The Health Issue home">
+        <span class="links-logo-mark">The Health Issue</span>
+        <span class="links-logo-dot" aria-hidden="true"></span>
+      </a>
+      <p class="links-tagline">{tagline}</p>
+    </header>
+
+    <section class="links-section" aria-labelledby="links-newest">
+      <h2 id="links-newest" class="links-heading">Nieuw uit onze posts</h2>
+      <ul class="links-cards" role="list">
+        {newestCards.map(card => (
+          <li>
+            <a
+              class="links-card"
+              href={card.href}
+              data-links-card
+              data-card-title={card.title}
+              data-card-url={card.href}
+            >
+              <span class="links-card-media" aria-hidden="true">
+                {card.imageUrl ? (
+                  <img src={card.imageUrl} alt="" width="96" height="96" loading="lazy" decoding="async" />
+                ) : (
+                  <span class="links-card-fallback"></span>
+                )}
+              </span>
+              <span class="links-card-title">{card.title}</span>
+              <span class="links-card-chevron" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="links-section" aria-labelledby="links-cats">
+      <h2 id="links-cats" class="links-heading">Categorieën</h2>
+      <div class="links-cats" role="list">
+        {categoryButtons.map(cat => (
+          <a
+            class="links-cat"
+            role="listitem"
+            href={cat.href}
+            data-links-card
+            data-card-title={cat.label}
+            data-card-url={cat.href}
+          >
+            {cat.label}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="links-section" aria-labelledby="links-popular">
+      <h2 id="links-popular" class="links-heading">Populair</h2>
+      <ul class="links-cards" role="list">
+        {popularCards.map(card => (
+          <li>
+            <a
+              class="links-card"
+              href={card.href}
+              data-links-card
+              data-card-title={card.title}
+              data-card-url={card.href}
+            >
+              <span class="links-card-media" aria-hidden="true">
+                {card.imageUrl ? (
+                  <img src={card.imageUrl} alt="" width="96" height="96" loading="lazy" decoding="async" />
+                ) : (
+                  <span class="links-card-fallback"></span>
+                )}
+              </span>
+              <span class="links-card-title">{card.title}</span>
+              <span class="links-card-chevron" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <footer class="links-foot">
+      <p class="links-affiliate">{affiliateNote}</p>
+      <nav class="links-social" aria-label="Sociale media">
+        <a href={social.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href={social.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href={social.pinterest} target="_blank" rel="noopener noreferrer">Pinterest</a>
+      </nav>
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .links-page {
+    min-height: 100vh;
+    background:
+      radial-gradient(120% 80% at 50% -10%, rgba(211, 250, 153, 0.28), transparent 55%),
+      var(--cream, #FAF9F5);
+    color: var(--text, #141413);
+    padding: 28px 20px 200px;
+    max-width: 28rem;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .links-hero {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .links-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--green-900, #1C3A13);
+  }
+
+  .links-logo-mark {
+    font: 700 clamp(1.35rem, 5vw, 1.55rem)/1.1 var(--font-head, 'Bricolage Grotesque', system-ui, sans-serif);
+    letter-spacing: -0.03em;
+  }
+
+  .links-logo-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--celery, #D3FA99);
+    flex-shrink: 0;
+  }
+
+  .links-tagline {
+    margin: 12px 0 0;
+    font: 400 1rem/1.45 var(--font-body, Lato, system-ui, sans-serif);
+    color: var(--body, #575E55);
+  }
+
+  .links-section {
+    margin-bottom: 28px;
+  }
+
+  .links-heading {
+    margin: 0 0 12px;
+    font: 700 0.72rem/1 var(--font-body, Lato, system-ui, sans-serif);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sage, #698E79);
+  }
+
+  .links-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .links-card {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px 10px 10px;
+    background: var(--white, #fff);
+    border: 1px solid var(--cream-3, #E0DFD9);
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--green-900, #1C3A13);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .links-card:hover,
+  .links-card:focus-visible {
+    border-color: var(--green-900, #1C3A13);
+    outline: none;
+  }
+
+  .links-card:active {
+    transform: scale(0.99);
+  }
+
+  .links-card-media {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--cream-2, #EEEEE9);
+  }
+
+  .links-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .links-card-fallback {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background:
+      linear-gradient(135deg, var(--celery, #D3FA99), transparent 60%),
+      var(--green-900, #1C3A13);
+  }
+
+  .links-card-title {
+    font: 700 0.98rem/1.3 var(--font-head, 'Bricolage Grotesque', system-ui, sans-serif);
+    letter-spacing: -0.02em;
+  }
+
+  .links-card-chevron {
+    color: var(--sage, #698E79);
+    font-size: 1.1rem;
+  }
+
+  .links-cats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .links-cat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 10px;
+    text-align: center;
+    text-decoration: none;
+    font: 700 0.95rem/1.2 var(--font-head, 'Bricolage Grotesque', system-ui, sans-serif);
+    letter-spacing: -0.02em;
+    color: var(--green-900, #1C3A13);
+    background: var(--celery, #D3FA99);
+    border: 1px solid var(--celery-d, #a8d96e);
+    border-radius: 10px;
+  }
+
+  .links-cat:hover,
+  .links-cat:focus-visible {
+    filter: brightness(0.97);
+    outline: none;
+  }
+
+  .links-foot {
+    margin-top: 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--cream-3, #E0DFD9);
+    text-align: center;
+  }
+
+  .links-affiliate {
+    margin: 0 0 14px;
+    font: 400 0.8rem/1.45 var(--font-body, Lato, system-ui, sans-serif);
+    color: var(--muted, #698E79);
+  }
+
+  .links-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+  }
+
+  .links-social a {
+    font: 700 0.85rem/1 var(--font-body, Lato, system-ui, sans-serif);
+    color: var(--green-900, #1C3A13);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 480px) {
+    .links-page {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+  }
+</style>
+
+<script>
+  function trackLinksClick(anchor: HTMLAnchorElement) {
+    const title = anchor.dataset.cardTitle || anchor.textContent?.trim() || '';
+    const url = anchor.dataset.cardUrl || anchor.getAttribute('href') || '';
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('event', 'links_click', {
+      card_title: title,
+      link_url: url,
+    });
+  }
+
+  document.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>('a[data-links-card]');
+      if (!anchor) return;
+      trackLinksClick(anchor);
+    },
+    { capture: true },
+  );
+</script>

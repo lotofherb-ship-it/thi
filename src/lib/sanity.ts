@@ -125,6 +125,48 @@ export const recentPostsQuery = `
   }
 `;
 
+/** Singleton for /links/ (document id `linkInBio`). */
+export const linkInBioQuery = `
+  *[_type == "linkInBio" && _id == "linkInBio"][0] {
+    tagline,
+    affiliateNote,
+    categories[] { label, href },
+    socialLinks { instagram, facebook, pinterest },
+    newestCards[] {
+      shortTitle,
+      href,
+      image,
+      post->{
+        _id,
+        title,
+        slug,
+        heroImage,
+        coverImageUrl,
+        excerpt,
+        category->{ title, slug },
+        honestReview { imageUrl },
+        comparisonProducts[0] { imageUrl }
+      }
+    },
+    popularCards[] {
+      shortTitle,
+      href,
+      image,
+      post->{
+        _id,
+        title,
+        slug,
+        heroImage,
+        coverImageUrl,
+        excerpt,
+        category->{ title, slug },
+        honestReview { imageUrl },
+        comparisonProducts[0] { imageUrl }
+      }
+    }
+  }
+`;
+
 // All comparison posts (for vergelijken index)
 export const allComparisonPostsQuery = `
   *[_type == "post" && template == "comparison" && defined(slug.current)]
