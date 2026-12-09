@@ -28,7 +28,7 @@ const measurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
     wait_for_update: 500,
   });
   gtag('set', 'ads_data_redaction', true);
-  gtag('set', 'url_passthrough', true);
+  /* url_passthrough removed (audit L8): avoid leaking query PII into Analytics. */
 </script>
 
 <div
@@ -161,18 +161,17 @@ const measurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
     padding: 11px 14px;
     cursor: pointer;
   }
-  .thi-cookie-btn-primary {
-    background: var(--celery, #D3FA99);
-    color: var(--green-900, #1C3A13);
-    border-color: var(--celery-d, #a8d96e);
-  }
-  .thi-cookie-btn-primary:hover { filter: brightness(.97); }
+  /* Equal weight accept/reject (AP expectation / audit L8). */
+  .thi-cookie-btn-primary,
   .thi-cookie-btn-ghost {
     background: var(--cream, #FAF9F5);
     color: var(--green-900, #1C3A13);
     border-color: var(--cream-3, #E0DFD9);
   }
-  .thi-cookie-btn-ghost:hover { background: var(--cream-2, #EEEEE9); }
+  .thi-cookie-btn-primary:hover,
+  .thi-cookie-btn-ghost:hover {
+    background: var(--cream-2, #EEEEE9);
+  }
   .thi-cookie-btn-link {
     background: transparent;
     color: var(--green-900, #1C3A13);
@@ -285,6 +284,8 @@ const measurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
   };
 
   const STORAGE_KEY = 'thi-consent-v1';
+  /** Re-ask after ~12 months (audit L8). */
+  const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
   const DENIED = {
     ad_storage: 'denied',
     ad_user_data: 'denied',
@@ -303,6 +304,11 @@ const measurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
       if (!raw) return null;
       const parsed = JSON.parse(raw) as ConsentState;
       if (parsed?.version !== 1 || typeof parsed.analytics !== 'boolean') return null;
+      const updated = Date.parse(parsed.updatedAt || '');
+      if (!Number.isFinite(updated) || Date.now() - updated > CONSENT_MAX_AGE_MS) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
       return parsed;
     } catch {
       return null;

@@ -23,14 +23,33 @@ import '../../styles/site.css';
         Geen spam, altijd afmeldbaar.
       </p>
 
-      <form class="wc-nl-form" action="/nieuwsbrief/bedankt/" method="get">
-        <label for="email" class="wc-nl-fine">E-mailadres</label>
-        <input id="email" type="email" name="email" placeholder="jouw@email.nl" required autocomplete="email" />
-        <button type="submit">Inschrijven</button>
-        <p class="wc-nl-fine">
-          Door in te schrijven ga je akkoord met ons <a href="/privacybeleid/">privacybeleid</a>.
+      {/*
+        Security audit M1 (2026-12-09): GET form leaked emails into query strings /
+        CF logs / GA4. Provider not connected yet. Form offline until Klaviyo (or
+        similar) with POST + double opt-in.
+      */}
+      <div class="wc-nl-soon" role="status">
+        <p class="wc-nl-soon-title">Binnenkort</p>
+        <p class="wc-nl-fine" style="margin:0">
+          De inschrijving is tijdelijk uit. We koppelen eerst een provider met
+          double opt-in. Tot die tijd geen e-mailadressen via dit formulier.
         </p>
-      </form>
+      </div>
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .wc-nl-soon {
+    margin-top: 28px;
+    padding: 20px 18px;
+    border: 1px solid var(--cream-3, #E0DFD9);
+    border-radius: 12px;
+    background: var(--white, #fff);
+  }
+  .wc-nl-soon-title {
+    margin: 0 0 8px;
+    font: 700 1.05rem/1.2 var(--font-head, 'Bricolage Grotesque', system-ui, sans-serif);
+    color: var(--green-900, #1C3A13);
+  }
+</style>

@@ -24,6 +24,7 @@ import {
   faqPageSchema,
   guessBrand,
   reviewSchema,
+  safeJsonLd,
 } from '../lib/schema';
 import '../styles/guide.css';
 
@@ -156,9 +157,9 @@ const crumbSchema = breadcrumbList(post);
 >
   <GuideToc slot="browse" items={tocItems} label="In deze review" />
 
-  <script type="application/ld+json" set:html={JSON.stringify(reviewJsonLd)} />
-  <script type="application/ld+json" set:html={JSON.stringify(crumbSchema)} />
-  {faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
+  <script type="application/ld+json" set:html={safeJsonLd(reviewJsonLd)} />
+  <script type="application/ld+json" set:html={safeJsonLd(crumbSchema)} />
+  {faqSchema && <script type="application/ld+json" set:html={safeJsonLd(faqSchema)} />}
 
   <article class="guide guide--has-browse hr-article" id="guide-start">
     <nav class="guide-crumb" aria-label="Kruimelpad">

@@ -21,6 +21,29 @@ import {
   type AffiliateProductRow,
 } from './db';
 
+/** Local prototype only — never on CF Pages / CI production builds. */
+const allowFixtures =
+  process.env.ALLOW_FIXTURES === '1' || process.env.ALLOW_FIXTURES === 'true';
+
+const isProdBuild =
+  import.meta.env.PROD === true ||
+  process.env.CF_PAGES === '1' ||
+  process.env.CI === 'true';
+
+/** True when a commerce DB is configured (Turso or explicit SQLite path). */
+function commerceDbConfigured(): boolean {
+  return Boolean(
+    process.env.TURSO_DATABASE_URL ||
+      process.env.AFFILIATE_DB_PATH ||
+      (typeof import.meta !== 'undefined' &&
+        (import.meta as ImportMeta & { env?: Record<string, string> }).env
+          ?.TURSO_DATABASE_URL) ||
+      (typeof import.meta !== 'undefined' &&
+        (import.meta as ImportMeta & { env?: Record<string, string> }).env
+          ?.AFFILIATE_DB_PATH),
+  );
+}
+
 export type OfferSource = 'manual' | 'fixture' | 'awin' | 'daisycon';
 
 export interface ProductOffer {
@@ -115,6 +138,7 @@ export async function resolveProductCommerce(
   let primary: AffiliateProductRow | null = null;
   let feedImageUrl: string | null = null;
 
+  let dbError: unknown = null;
   try {
     if (product.tursoProductId) {
       primary = await getProductById(product.tursoProductId);
@@ -133,8 +157,13 @@ export async function resolveProductCommerce(
       }
     }
 
-    // Soft fallback: search by product name if no ID linked yet
-    if (!primary && product.name && !product.affiliateUrl) {
+    // Fuzzy name search: local prototype only (security audit M3).
+    if (
+      allowFixtures &&
+      !primary &&
+      product.name &&
+      !product.affiliateUrl
+    ) {
       const hits = await searchProducts(product.name, 3);
       for (const h of hits) {
         offers.push(offerFromRow(h));
@@ -151,8 +180,12 @@ export async function resolveProductCommerce(
         if (row?.image_url) feedImageUrl = row.image_url;
       }
     }
-  } catch {
-    // Never break the Astro build
+  } catch (err) {
+    dbError = err;
+    console.error(
+      `[thi-resolve] commerce DB error for "${product.name || '?'}":`,
+      err instanceof Error ? err.message : err,
+    );
   }
 
   if (product.affiliateUrl) {
@@ -169,10 +202,30 @@ export async function resolveProductCommerce(
     }
   }
 
-  if (offers.length === 0) {
+  // Security audit M3: never ship example.com / invented prices in prod.
+  if (offers.length === 0 && allowFixtures) {
     offers.push(...fixtureOffersFor(product));
   }
 
+  if (isProdBuild && !allowFixtures && product.tursoProductId && !primary) {
+    if (dbError && commerceDbConfigured()) {
+      throw new Error(
+        `[thi-resolve] Production build: "${product.name || '?'}" commerce DB failed: ${
+          dbError instanceof Error ? dbError.message : String(dbError)
+        }`,
+      );
+    }
+    if (!dbError && commerceDbConfigured() && !product.affiliateUrl) {
+      throw new Error(
+        `[thi-resolve] Production build: "${product.name || '?'}" tursoProductId ${product.tursoProductId} not found and no affiliateUrl fallback.`,
+      );
+    }
+    if (!commerceDbConfigured() && !product.affiliateUrl) {
+      console.warn(
+        `[thi-resolve] No commerce DB configured; "${product.name || '?'}" id ${product.tursoProductId} unresolved (no fixture in prod).`,
+      );
+    }
+  }
   return {
     offers: sortByNetworkPriority(dedupe(offers)),
     feedImageUrl,

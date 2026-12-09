@@ -8,6 +8,8 @@ export const client = createClient({
   useCdn: import.meta.env.PROD,
   apiVersion: '2024-01-01',
   token: import.meta.env.SANITY_API_READ_TOKEN,
+  // Security audit M2: never pull drafts.* into the static build.
+  perspective: 'published',
 });
 
 const builder = imageUrlBuilder(client);

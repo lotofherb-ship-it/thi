@@ -20,6 +20,11 @@ export function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   return `${SITE_URL}${path}`;
 }
 
+/** JSON-LD for <script set:html> — escape `<` so titles cannot break out of the tag (audit L2). */
+export function safeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 export function organizationNode() {
   return {
     '@type': 'Organization',

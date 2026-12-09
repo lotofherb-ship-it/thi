@@ -1,14 +1,27 @@
 # Security + cache headers for all hosts.
 #
-# Indexing choice (pre-flip, 2026-12-09):
-# Cloudflare Pages `_headers` cannot match on Host, so we do NOT set
-# X-Robots-Tag here. Preview (`*.pages.dev`) stays noindex via
-# `functions/_middleware.js`. Custom domain / production gets no
-# X-Robots-Tag, so thehealthissue.nl is indexable after CF attach.
+# Indexing (security audit M4, 2026-12-09):
+# Host-scoped rules keep *.pages.dev noindex without a Pages Function on every
+# asset request. Custom domain / thehealthissue.nl inherits only the /* block
+# (no X-Robots-Tag → indexable).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
