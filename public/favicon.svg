@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <!-- Background -->
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="The Health Issue">
   <rect width="32" height="32" rx="6" fill="#1C3A13"/>
-  <!-- T lettermark -->
-  <text x="16" y="23" font-family="Georgia, serif" font-size="19" font-weight="700" fill="#D3FA99" text-anchor="middle">T</text>
+  <circle cx="16" cy="16" r="5.5" fill="#D3FA99"/>
 </svg>
