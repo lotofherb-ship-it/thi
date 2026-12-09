@@ -5,6 +5,7 @@ Allow: /
 #   /sitemap.xml  →  /sitemap-index.xml
 #   /sitemap-0.xml
 # <loc> values inside always use https://thehealthissue.nl/… (cutover-ready).
-# Preview stays noindex via Cloudflare x-robots-tag until custom domain.
+# Indexing: *.pages.dev stays noindex via functions/_middleware.js (X-Robots-Tag).
+# Custom domain / production has no sitewide noindex (public/_headers cleared).
 Sitemap: https://thi-astro.pages.dev/sitemap-index.xml
 Sitemap: https://thehealthissue.nl/sitemap-index.xml

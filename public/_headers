@@ -1,7 +1,11 @@
-# Preview / pre-cutover: keep *.pages.dev out of the index.
-# Remove (or scope) before custom-domain go-live when indexing should start.
+# Security + cache headers for all hosts.
+#
+# Indexing choice (pre-flip, 2026-12-09):
+# Cloudflare Pages `_headers` cannot match on Host, so we do NOT set
+# X-Robots-Tag here. Preview (`*.pages.dev`) stays noindex via
+# `functions/_middleware.js`. Custom domain / production gets no
+# X-Robots-Tag, so thehealthissue.nl is indexable after CF attach.
 /*
-  X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: public, max-age=0, must-revalidate
