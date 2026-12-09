@@ -1,11 +1,6 @@
 User-agent: *
 Allow: /
 
-# Preview discoverability (until DNS): open these on thi-astro.pages.dev
-#   /sitemap.xml  →  /sitemap-index.xml
-#   /sitemap-0.xml
-# <loc> values inside always use https://thehealthissue.nl/… (cutover-ready).
-# Indexing: *.pages.dev stays noindex via functions/_middleware.js (X-Robots-Tag).
-# Custom domain / production has no sitewide noindex (public/_headers cleared).
-Sitemap: https://thi-astro.pages.dev/sitemap-index.xml
+# Production sitemap (custom domain).
+# Preview host thi-astro.pages.dev stays noindex via functions/_middleware.js.
 Sitemap: https://thehealthissue.nl/sitemap-index.xml
