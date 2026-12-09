@@ -4,7 +4,7 @@
  *
  * Usage (from thi-astro):
  *   SANITY_API_WRITE_TOKEN=… node scripts/seed-link-in-bio.mjs --dry-run
- *   SANITY_API_WRITE_TOKEN=… node scripts/seed-link-in-bio.mjs
+ *   SANITY_API_WRITE_TOKEN=… node scripts/seed-link-in-bio.mjs --apply
  *
  * Newest cards: 8 most recently published posts (Social reorders/edits in Studio).
  * Popular: fixed money-page slugs when found.
@@ -14,10 +14,16 @@ import { createClient } from '@sanity/client';
 const PROJECT_ID = process.env.PUBLIC_SANITY_PROJECT_ID || 'e6out5at';
 const DATASET = process.env.PUBLIC_SANITY_DATASET || 'production';
 const TOKEN = process.env.SANITY_API_WRITE_TOKEN;
-const dryRun = process.argv.includes('--dry-run');
+const apply = process.argv.includes('--apply');
+const dryRunFlag = process.argv.includes('--dry-run');
+const dryRun = !apply || dryRunFlag;
 
 if (!TOKEN) {
   console.error('Missing SANITY_API_WRITE_TOKEN');
+  process.exit(1);
+}
+if (!apply && !dryRunFlag) {
+  console.error('Pass --dry-run (preview) or --apply (write). Refusing bare invoke.');
   process.exit(1);
 }
 

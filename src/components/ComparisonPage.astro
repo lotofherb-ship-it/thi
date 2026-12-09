@@ -35,6 +35,7 @@ import {
   faqPageSchema,
   guessBrand,
   itemListSchema,
+  safeJsonLd,
 } from '../lib/schema';
 import { postHref } from '../lib/urls';
 import '../styles/guide.css';
@@ -251,10 +252,10 @@ const listSchema = itemListSchema(
 >
   <GuideToc slot="browse" items={tocItems} label="In deze gids" />
 
-  <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
-  <script type="application/ld+json" set:html={JSON.stringify(crumbSchema)} />
-  {faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
-  {listSchema && <script type="application/ld+json" set:html={JSON.stringify(listSchema)} />}
+  <script type="application/ld+json" set:html={safeJsonLd(articleSchema)} />
+  <script type="application/ld+json" set:html={safeJsonLd(crumbSchema)} />
+  {faqSchema && <script type="application/ld+json" set:html={safeJsonLd(faqSchema)} />}
+  {listSchema && <script type="application/ld+json" set:html={safeJsonLd(listSchema)} />}
 
   <article class="guide guide--has-browse" id="guide-start">
     <nav class="guide-crumb" aria-label="Kruimelpad">

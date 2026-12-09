@@ -578,7 +578,20 @@
 
 # --- Catch-alls ---
 /feed/  /  301
-/category/*  /:splat  301
+# Explicit hubs only — splat /:splat could open-redirect on //evil.example/ (audit L3).
+/category/supplementen  /supplementen/  301
+/category/supplementen/  /supplementen/  301
+/category/training  /training/  301
+/category/training/  /training/  301
+/category/voeding  /voeding/  301
+/category/voeding/  /voeding/  301
+/category/gezondheid  /gezondheid/  301
+/category/gezondheid/  /gezondheid/  301
+/category/nieuws  /nieuws/  301
+/category/nieuws/  /nieuws/  301
+/category/uncategorized  /  301
+/category/uncategorized/  /  301
+/category/*  /  301
 /tag/*  /  301
 /author/*  /over-ons/  301
 /feed/*  /  301

@@ -2,6 +2,9 @@
   "name": "thi-astro",
   "type": "module",
   "version": "0.1.0",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/alias-sitemap.mjs",

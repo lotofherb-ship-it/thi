@@ -3,8 +3,9 @@ import sitemap from '@astrojs/sitemap';
 
 /**
  * Dual host behavior (intentional):
- * - Preview (`*.pages.dev`) stays noindex via functions/_middleware.js X-Robots-Tag.
- * - Custom domain / production has no sitewide noindex (public/_headers).
+ * - Preview (`*.pages.dev`) stays noindex via host-scoped rules in public/_headers
+ *   (`https://:project.pages.dev/*` + versioned preview hosts).
+ * - Custom domain / production has no sitewide X-Robots-Tag (indexable).
  * - `site` stays https://thehealthissue.nl so sitemap <loc>, canonicals, and OG urls
  *   are production-ready for cutover. Do NOT point site at pages.dev.
  * - Discoverability on preview: /sitemap-index.xml + /sitemap-0.xml;
