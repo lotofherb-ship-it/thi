@@ -3,15 +3,14 @@
  * Site URL always production (canonicals / sitemap locs), even on pages.dev preview.
  */
 import type { Author, ExpertReviewer, FAQItem, Post } from '../types';
+import { THI_SOCIAL, THI_SOCIAL_LINKS } from './social';
 import { categoryHref, postHref } from './urls';
 
 export const SITE_URL = 'https://thehealthissue.nl';
 export const ORG_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
 
-const JOUKE_SAME_AS = [
-  'https://www.facebook.com/thehealthissueblog/',
-] as const;
+const ORG_SAME_AS = THI_SOCIAL_LINKS.map(l => l.href);
 
 export function absoluteUrl(pathOrUrl?: string | null): string | undefined {
   if (!pathOrUrl) return undefined;
@@ -37,7 +36,7 @@ export function organizationNode() {
       width: 512,
       height: 512,
     },
-    sameAs: [...JOUKE_SAME_AS],
+    sameAs: [...ORG_SAME_AS],
   };
 }
 
@@ -63,8 +62,10 @@ export function sitewideGraph() {
 export function personNode(author?: Author | null) {
   const name = author?.name || 'Jouke de Jong';
   const sameAs = [
-    ...JOUKE_SAME_AS,
-    ...(author?.instagram ? [author.instagram] : []),
+    ...ORG_SAME_AS,
+    ...(author?.instagram && author.instagram !== THI_SOCIAL.instagram
+      ? [author.instagram]
+      : []),
   ];
   return {
     '@type': 'Person',

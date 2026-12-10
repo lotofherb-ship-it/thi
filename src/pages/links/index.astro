@@ -7,6 +7,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { client, linkInBioQuery, urlFor } from '../../lib/sanity';
 import { getAllPosts } from '../../lib/content';
+import { THI_SOCIAL } from '../../lib/social';
 import { postHref } from '../../lib/urls';
 import type { Post } from '../../types';
 
@@ -39,11 +40,7 @@ const DEFAULT_CATEGORIES = [
   { label: 'Supplementen', href: '/supplementen/' },
   { label: 'Herstel', href: '/gezondheid/' },
 ];
-const DEFAULT_SOCIAL = {
-  instagram: 'https://www.instagram.com/thehealthissue/',
-  facebook: 'https://www.facebook.com/thehealthissueblog/',
-  pinterest: 'https://www.pinterest.com/thehealthissue/',
-};
+const DEFAULT_SOCIAL = THI_SOCIAL;
 const DEFAULT_POPULAR_PATHS = [
   '/supplementen/beste-magnesium-bisglycinaat/',
   '/supplementen/beste-ashwagandha-kopen/',

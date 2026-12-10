@@ -1,4 +1,6 @@
 ---
+import { THI_SOCIAL_LINKS } from '../lib/social';
+
 const year = new Date().getFullYear();
 ---
 
@@ -10,6 +12,11 @@ const year = new Date().getFullYear();
         <p class="thi-footer-tagline">
           Keuzehulp voor gezondheidsproducten. Oordeel eerst, trade-offs erbij, affiliate zichtbaar.
         </p>
+        <nav class="thi-footer-social" aria-label="Sociale media">
+          {THI_SOCIAL_LINKS.map(({ href, label }) => (
+            <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+          ))}
+        </nav>
       </div>
       <a href="/nieuwsbrief/" class="thi-footer-nl">Nieuwsbrief →</a>
     </section>
@@ -39,6 +46,7 @@ const year = new Date().getFullYear();
           <li><a href="/methode/">Methode</a></li>
           <li><a href="/over-ons/">Over ons</a></li>
           <li><a href="/contact/">Contact</a></li>
+          <li><a href="/links/">Links</a></li>
           <li><a href="/affiliate-disclosure/">Affiliate</a></li>
         </ul>
       </div>
@@ -103,6 +111,22 @@ const year = new Date().getFullYear();
     max-width: 28rem;
     margin: 10px 0 0;
     color: rgba(250,249,245,.65);
+  }
+  .thi-footer-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .thi-footer-social a {
+    font: 700 13px/1 var(--font-body);
+    color: rgba(211, 250, 153, .85);
+    text-decoration: none;
+  }
+  .thi-footer-social a:hover {
+    color: var(--celery);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .thi-footer-nl {
     flex-shrink: 0;
