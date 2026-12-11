@@ -2,8 +2,10 @@
 /**
  * End-of-article trust block (max 2 with GuideByline).
  * Fuller bio lives here; byline stays quiet. Dates stay in the byline only.
+ * Social = brand profiles (IG/FB/Pinterest); author.instagram overrides IG only.
  */
 import { urlFor } from '../lib/sanity';
+import { THI_SOCIAL_LINKS } from '../lib/social';
 import type { Author } from '../types';
 
 interface Props {
@@ -35,6 +37,12 @@ const bio = calmCopy(
   author.bio ||
     'Beoordeelt producten op etikethelderheid, dosering en prijs per effectieve dosis. Affiliate-links staan zichtbaar bij de koopoptie.',
 );
+
+const socialLinks = THI_SOCIAL_LINKS.map(link =>
+  link.key === 'instagram' && author.instagram
+    ? { ...link, href: author.instagram }
+    : link,
+);
 ---
 
 <aside class:list={['author-box', { 'author-box--compact': variant === 'compact' }]} aria-label="Over de auteur">
@@ -50,12 +58,12 @@ const bio = calmCopy(
     {variant === 'full' && <p class="author-box-bio">{bio}</p>}
     <p class="author-box-links">
       <a href="/over-ons/">Meer over The Health Issue</a>
-      {author.instagram && (
+      {socialLinks.map(({ href, label }) => (
         <>
           {' · '}
-          <a href={author.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
         </>
-      )}
+      ))}
     </p>
   </div>
 </aside>
