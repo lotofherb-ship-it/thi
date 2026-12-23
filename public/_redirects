@@ -8,6 +8,9 @@
 /sitemap.xml  /sitemap-index.xml  301
 /sitemap  /sitemap-index.xml  301
 
+# Google Search Console HTML file. Pages otherwise 308s .html to the extensionless path.
+/googlece9e81a2b5d93afe.html  /googlece9e81a2b5d93afe  200
+
 # --- WP CSV (paths; /category/→hub; recepten/hoeveel + audit CUT dest remapped) ---
 /privacy/  /privacybeleid/  301
 /privacy  /privacybeleid/  301
