@@ -219,6 +219,9 @@ def main() -> None:
         "/sitemap.xml  /sitemap-index.xml  301",
         "/sitemap  /sitemap-index.xml  301",
         "",
+        "# Google Search Console HTML file. Pages otherwise 308s .html to the extensionless path.",
+        "/googlece9e81a2b5d93afe.html  /googlece9e81a2b5d93afe  200",
+        "",
     ]
 
     seen: set[str] = set()
